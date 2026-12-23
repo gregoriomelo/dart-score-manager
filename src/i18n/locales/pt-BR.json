@@ -1,108 +1,139 @@
 {
   "app": {
-    "title": "Gerenciador de Pontuação de Dardos",
-    "header": "Pontuação de Dardos",
-    "offlineMessage": "Você está offline. Algumas funcionalidades podem ser limitadas.",
-    "skipToMainContent": "Pular para o conteúdo principal",
-    "performanceDashboard": "Painel de Performance",
-    "openPerformanceDashboard": "Abrir painel de performance"
+    "title": "Dart Score Manager",
+    "shortTitle": "DartScore",
+    "offlineMessage": "Offline — salvo localmente neste dispositivo",
+    "skipToMainContent": "Pular para o conteúdo principal"
+  },
+  "topbar": {
+    "undo": "Desfazer",
+    "history": "Histórico",
+    "soundOn": "Silenciar sons",
+    "soundOff": "Ativar sons",
+    "themeLight": "Mudar para modo claro",
+    "themeDark": "Mudar para modo escuro",
+    "language": "Mudar idioma",
+    "reset": "Reiniciar",
+    "newGame": "Configurar"
   },
   "game": {
     "modes": {
-      "label": "Modo de Jogo:",
-      "countdown": "Contagem Regressiva (501/301)",
-      "highLow": "Desafio Alto-Baixo",
-      "rounds": "Maior Pontuação (N Rodadas)"
+      "label": "Modo de Jogo",
+      "countdown": "Contagem",
+      "countdownSubtitle": "Corrida até zero (301 / 501)",
+      "highLow": "Alto-Baixo",
+      "highLowSubtitle": "Bata o desafio ou perca uma vida",
+      "rounds": "Rodadas",
+      "roundsSubtitle": "Maior soma em N rodadas"
     },
     "setup": {
-      "startingScore": "Pontuação Inicial:",
-      "startingLives": "Vidas Iniciais:",
-      "totalRounds": "Total de Rodadas:",
-      "playersSection": "Jogadores (mínimo 2):",
+      "startingScore": "Pontuação Inicial",
+      "startingLives": "Vidas Iniciais",
+      "totalRounds": "Total de Rodadas",
+      "customValue": "Outro",
+      "playersSection": "Jogadores (2–8)",
       "addPlayer": "Adicionar Jogador",
+      "removePlayer": "Remover jogador {index}",
       "startGame": "Iniciar Jogo"
     },
     "actions": {
       "submit": "Enviar",
-      "bust": "ERROU",
+      "clear": "Limpar",
+      "backspace": "Apagar",
+      "bust": "ESTOUROU",
       "resetGame": "Reiniciar Jogo",
       "playAgain": "Jogar Novamente",
-      "backToSetup": "Voltar à Configuração",
-      "allHistory": "📊 Todo o Histórico"
+      "backToSetup": "Nova Partida",
+      "allHistory": "Histórico"
     },
     "placeholders": {
-      "scoreInput": "Digite a pontuação (0-180)",
-      "playerName": "Nome do jogador {index}",
-      "startingScore": "501",
-      "startingLives": "5",
-      "totalRounds": "10"
+      "playerName": "Nome do jogador {index}"
+    },
+    "entry": {
+      "keypadTab": "Teclado",
+      "dartsTab": "Dardos",
+      "quickScores": "Rápido",
+      "single": "S",
+      "double": "D",
+      "treble": "T",
+      "singleLabel": "Simples",
+      "doubleLabel": "Duplo",
+      "trebleLabel": "Triplo",
+      "miss": "Errou",
+      "bull": "Bull",
+      "outerBull": "25",
+      "dartSlot": "Dardo {number}",
+      "total": "Total",
+      "turnPrompt": "Vez de {name}",
+      "enterScore": "Digite a pontuação (0–180)"
+    },
+    "stats": {
+      "avg": "Média",
+      "last": "Últ.",
+      "checkout": "Fechamento",
+      "lives": "{lives} vidas",
+      "eliminated": "Elim."
     },
     "messages": {
-      "gameStarted": "Jogo iniciado com sucesso!",
-      "scoreSubmitted": "Pontuação enviada com sucesso!",
-      "playerAdded": "Jogador adicionado com sucesso!",
-      "playerRemoved": "Jogador removido com sucesso!",
-      "gameReset": "Jogo reiniciado com sucesso!",
-      "challengeSet": "Desafio definido com sucesso!",
-      "bust": "ERROU!",
-      "winnerCongratulations": "🎉 Parabéns!",
-      "winnerWins": "{name} vence!",
-      "finalScoresCountdown": "Pontuações Finais e Histórico",
-      "finalResultsHighLow": "Resultados Finais",
-      "finalResultsRounds": "Pontuações Finais e Classificação"
+      "bust": "ESTOUROU!",
+      "winnerTitle": "{name} venceu!",
+      "winnerSubtitle": "Classificação final",
+      "finalScores": "Placar Final"
     },
     "display": {
-      "playerLives": "Vidas: {lives}",
-      "playerScore": "{name}: Vidas {lives}",
-      "playerTotalScore": "{name}: {totalScore} pontos",
-      "playerRoundScore": "{name}: {roundScore} (Rodada {round})",
-      "historyButtonTitle": "Ver histórico de pontuação de {name}",
-      "countdownModeIndicator": "Contagem Regressiva ({score})",
-      "highLowModeIndicator": "Desafio Alto-Baixo",
-      "roundsModeIndicator": "Rodadas ({currentRound}/{totalRounds})",
-      "playerTurn": "Vez de {name}",
-      "playerRank": "Posição #{rank}",
-      "rankingTitle": "Classificação"
+      "countdownBadge": "{score}",
+      "highLowBadge": "Alto-Baixo",
+      "roundsBadge": "Rodada {currentRound}/{totalRounds}",
+      "historyFor": "Ver histórico de {name}"
     },
     "challenge": {
-      "currentChallenge": "Desafio Atual",
-      "mustScore": "deve pontuar",
-      "higher": "maior",
-      "lower": "menor",
+      "currentChallenge": "Desafio",
+      "mustScore": "deve fazer",
+      "higher": "mais",
+      "lower": "menos",
       "than": "que",
-      "higherThan": "Maior que {score}",
-      "lowerThan": "Menor que {score}",
-      "waitingForChallenge": "Aguardando desafio ser definido..."
+      "higherThan": "Mais que {score}",
+      "lowerThan": "Menos que {score}",
+      "pickDirection": "Alvo para {name}"
     },
-    "calculator": {
-      "title": "Calculadora de Pontuação de Dardos",
-      "dartLabel": "Dardo {number}",
-      "dartInputLabel": "Pontuação do dardo {number} (0-60)",
-      "resetLabel": "Reiniciar calculadora",
-      "resetButton": "Reiniciar",
-      "cancelLabel": "Cancelar calculadora",
-      "cancelButton": "Cancelar",
-      "submitLabel": "Enviar pontuação total",
-      "submitButton": "Enviar",
-      "helpText": "Digite as pontuações individuais dos dardos (0-60 cada). O total será calculado e enviado automaticamente.",
-      "showCalculator": "Mostrar calculadora",
-      "hideCalculator": "Ocultar calculadora",
-      "showButton": "Mostrar Calculadora",
-      "hideButton": "Ocultar Calculadora"
+    "history": {
+      "playerTitle": "Histórico de {name}",
+      "allTitle": "Histórico da Partida",
+      "empty": "Nenhum arremesso registrado ainda.",
+      "newest": "Recentes",
+      "oldest": "Antigos",
+      "close": "Fechar",
+      "turn": "Vez",
+      "round": "Rodada",
+      "player": "Jogador",
+      "thrown": "Pontos",
+      "remaining": "Resta",
+      "total": "Total",
+      "challenge": "Desafio",
+      "result": "Result.",
+      "lives": "Vidas",
+      "pass": "OK",
+      "fail": "Errou",
+      "bust": "Estourou",
+      "turns": "Turnos",
+      "undoLast": "Desfazer Última Jogada"
+    },
+    "shortcuts": {
+      "keypadHint": "Digite 0–180 · Enter envia",
+      "keypadBustHint": "B estourou",
+      "dartsHint": "S/D/T + 1–20 · Espaço próx. · B bull · M errou · Enter envia",
+      "highLowHint": "↑ Maior · ↓ Menor",
+      "undoHint": "⌘/Ctrl+Z desfazer"
+    },
+    "leaveConfirm": {
+      "title": "Sair da partida atual?",
+      "message": "Você está saindo de uma partida em andamento para começar uma nova. A pontuação atual será perdida.",
+      "cancel": "Continuar Jogando",
+      "confirm": "Sair e Configurar"
     }
   },
   "errors": {
-    "invalidScore": "Por favor, digite uma pontuação válida (0-180)",
-    "invalidScoreEntry": "Entrada de pontuação inválida",
-    "scoreTooHigh": "A pontuação não pode exceder 180",
-    "scoreTooLow": "A pontuação não pode ser negativa",
-    "invalidPlayerName": "O nome do jogador deve ter entre 1 e 20 caracteres",
-    "tooFewPlayers": "Pelo menos 2 jogadores são necessários para iniciar um jogo",
-    "tooManyPlayers": "Máximo de 8 jogadores permitidos",
-    "invalidStartingScore": "A pontuação inicial deve ser maior que 0",
-    "invalidStartingLives": "As vidas iniciais devem estar entre 1 e 10"
-  },
-  "performance": {
-    "title": "Painel de Performance"
+    "invalidPlayerName": "O nome deve ter entre 1 e 20 caracteres",
+    "tooFewPlayers": "Pelo menos 2 jogadores são necessários"
   }
 }

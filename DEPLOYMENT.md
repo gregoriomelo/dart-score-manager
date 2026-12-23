@@ -71,10 +71,10 @@ npx serve build
 
 The automated pipeline includes:
 
-1. **Testing**: Linting, unit tests, E2E tests, visual regression tests
-2. **Multi-target builds**: GitHub Pages and Cloudflare Pages
-3. **Build verification**: Ensures correct base paths for each platform
-4. **Automatic deployment**: Deploys to both platforms on main branch push
+1. **Checks**: ESLint, TypeScript typecheck (`tsc --noEmit`), and Vitest unit/component coverage
+2. **E2E tests**: Playwright functional tests across Chromium, WebKit, Mobile Safari (iPhone 14), and iPad (landscape)
+3. **Multi-target builds**: Builds GitHub Pages (`/dart-score-manager/`) and Cloudflare Pages (`/`) once each with PWA manifest & service worker verification
+4. **Automatic deployment**: Deploys to both platforms on push to `main`
 
 ## 📊 Deployment Comparison
 

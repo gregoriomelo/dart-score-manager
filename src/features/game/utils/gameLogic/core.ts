@@ -1,5 +1,20 @@
 import { Player, GameState, GameMode, CountdownPlayer, HighLowPlayer, RoundsPlayer, CountdownGameState, HighLowGameState, RoundsGameState, isHighLowPlayer, ScoreHistoryEntry, isCountdownGameState, isHighLowGameState, isRoundsGameState } from '../../../../shared/types/game';
 
+/**
+ * Generates a timestamp strictly later than any existing entry in the game state
+ * so turn ordering and undo remain deterministic even for rapid same-millisecond throws.
+ */
+export const createMonotonicTimestamp = (gameState: GameState): Date => {
+  let maxTime = 0;
+  for (const player of gameState.players) {
+    for (const entry of player.scoreHistory) {
+      const time = entry.timestamp instanceof Date ? entry.timestamp.getTime() : new Date(entry.timestamp).getTime();
+      if (time > maxTime) maxTime = time;
+    }
+  }
+  return new Date(Math.max(Date.now(), maxTime + 1));
+};
+
 export const createPlayer = (
   name: string, 
   startingScore: number = 501, 
@@ -256,7 +271,7 @@ const updateCountdownPlayerScore = (
     const historyEntry = {
       score: scoreToSubtract,
       previousScore: currentPlayer.score,
-      timestamp: new Date(),
+      timestamp: createMonotonicTimestamp(gameState),
       turnNumber,
     };
     
@@ -268,7 +283,7 @@ const updateCountdownPlayerScore = (
     
     return {
       ...gameState,
-      players: updatedPlayers as HighLowPlayer[],
+      players: updatedPlayers as CountdownPlayer[],
       lastThrowWasBust: true,
     };
   }
@@ -277,7 +292,7 @@ const updateCountdownPlayerScore = (
   const historyEntry = {
     score: scoreToSubtract,
     previousScore: currentPlayer.score,
-    timestamp: new Date(),
+    timestamp: createMonotonicTimestamp(gameState),
     turnNumber,
   };
   
@@ -342,7 +357,7 @@ const updateHighLowPlayerScore = (
     const historyEntry = {
       score: scoreToSubtract,
       previousScore: currentPlayer.score,
-      timestamp: new Date(),
+      timestamp: createMonotonicTimestamp(gameState),
       turnNumber,
     };
     
@@ -365,7 +380,7 @@ const updateHighLowPlayerScore = (
   const historyEntry = {
     score: scoreToSubtract,
     previousScore: currentPlayer.score,
-    timestamp: new Date(),
+    timestamp: createMonotonicTimestamp(gameState),
     turnNumber,
   };
   
@@ -460,7 +475,7 @@ export const undoLastScore = (gameState: GameState): GameState => {
 
   gameState.players.forEach((player, playerIndex) => {
     player.scoreHistory.forEach((entry, entryIndex) => {
-      if (entry.timestamp > latestTimestamp) {
+      if (entry.timestamp >= latestTimestamp) {
         latestTimestamp = entry.timestamp;
         lastEntry = { playerIndex, entryIndex, entry };
       }
@@ -544,45 +559,39 @@ export const undoLastScore = (gameState: GameState): GameState => {
     // For rounds, revert the total score and current round score
     const roundsPlayer = updatedPlayer as RoundsPlayer;
     const scoreEntry = entry as ScoreHistoryEntry;
-    
+
     updatedPlayers[playerIndex] = {
       ...roundsPlayer,
       totalScore: roundsPlayer.totalScore - scoreEntry.score,
       currentRoundScore: scoreEntry.previousScore,
     };
-    
-    // Check if we need to revert round advancement
-    // If this was the last score in a round, we need to go back to the previous round
+
     const currentRound = gameState.currentRound;
-    const allPlayersInCurrentRound = updatedPlayers.every(player => 
-      player.scoreHistory.some(entry => entry.roundNumber === currentRound)
+    const anyPlayerInCurrentRound = updatedPlayers.some(player =>
+      player.scoreHistory.some(item => item.roundNumber === currentRound)
     );
-    
+
     let newCurrentRound = currentRound;
-    
-    // If no players have scores in the current round, go back to previous round
-    if (!allPlayersInCurrentRound && currentRound > 1) {
-      newCurrentRound = currentRound - 1;
-      // Reset all players' current round scores for the previous round
-      updatedPlayers.forEach((player, index) => {
-        if (player.scoreHistory.some(entry => entry.roundNumber === newCurrentRound)) {
-          // Find the last score for this player in the previous round
-          const lastScoreInRound = player.scoreHistory
-            .filter(entry => entry.roundNumber === newCurrentRound)
-            .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())[0];
-          
-          if (lastScoreInRound) {
-            updatedPlayers[index] = {
-              ...player,
-              currentRoundScore: lastScoreInRound.previousScore + lastScoreInRound.score,
-            };
-          }
-        }
+
+    if (!anyPlayerInCurrentRound && currentRound > 1) {
+      const targetRound = scoreEntry.roundNumber ?? currentRound - 1;
+      newCurrentRound = targetRound;
+      updatedPlayers.forEach((p, index) => {
+        const roundsP = p as RoundsPlayer;
+        const lastScoreInRound = roundsP.scoreHistory
+          .filter(item => item.roundNumber === newCurrentRound)
+          .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())[0];
+
+        updatedPlayers[index] = {
+          ...roundsP,
+          currentRoundScore: lastScoreInRound
+            ? lastScoreInRound.previousScore + lastScoreInRound.score
+            : 0,
+          roundsCompleted: Math.max(0, roundsP.roundsCompleted - (gameState.gameFinished ? 1 : currentRound > newCurrentRound ? 1 : 0)),
+        };
       });
     }
-    
-    // Always set game as not finished when undoing in rounds mode
-    // This ensures the game can continue after undo
+
     return {
       ...gameState,
       players: updatedPlayers as RoundsPlayer[],
@@ -627,7 +636,7 @@ const updateRoundsPlayerScore = (
   const historyEntry = {
     score,
     previousScore: currentPlayer.currentRoundScore,
-    timestamp: new Date(),
+    timestamp: createMonotonicTimestamp(gameState),
     turnNumber,
     roundNumber: gameState.currentRound,
   };
@@ -664,8 +673,11 @@ const updateRoundsPlayerScore = (
     if (newCurrentRound > gameState.totalRounds) {
       gameFinished = true;
       const sortedPlayers = [...updatedPlayers].sort((a, b) => b.totalScore - a.totalScore);
-      winner = sortedPlayers[0];
-      winner.isWinner = true;
+      const winnerId = sortedPlayers[0].id;
+      const winnerIndex = updatedPlayers.findIndex(p => p.id === winnerId);
+      const winnerPlayer: RoundsPlayer = { ...updatedPlayers[winnerIndex], isWinner: true };
+      updatedPlayers[winnerIndex] = winnerPlayer;
+      winner = winnerPlayer;
     } else {
       newCurrentPlayerIndex = 0;
     }

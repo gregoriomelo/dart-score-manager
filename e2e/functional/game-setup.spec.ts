@@ -1,36 +1,62 @@
 import { test, expect } from '@playwright/test';
-import { setupTest, removeWebpackOverlay } from '../test-helpers';
+import { createTestHelper } from '../test-helpers';
 
-test.describe('Game Setup', () => {
-  test('should allow setting up a countdown game with custom settings', async ({ page }) => {
-    await setupTest(page, {
-      players: ['Player 1', 'Player 2'],
+test.describe('Game Setup & TopBar', () => {
+  test('validates minimum players, supports 2-8 players, and starts countdown game', async ({ page }) => {
+    const helper = createTestHelper(page);
+    await helper.navigateToApp();
+
+    const startBtn = page.getByRole('button', { name: /Start Game/i });
+    await expect(startBtn).toBeDisabled();
+
+    await helper.setupGame({
+      players: ['Alice', 'Bob', 'Charlie'],
       gameMode: 'countdown',
-      startingScore: 301
+      startingScore: 301,
     });
-    
-    // Remove webpack overlay before interactions
-    await removeWebpackOverlay(page);
-    
-    // Check initial state
-    await expect(page.getByText('Dart Score Manager')).toBeVisible();
-    
-    // Verify game started with correct settings
-    await expect(page.locator('.player-card').first().getByText('Player 1')).toBeVisible();
-    await expect(page.locator('.player-card').first().getByText('301')).toBeVisible();
+
+    await expect(page.getByTestId('mode-badge')).toHaveText('301');
+    await helper.expectPlayerScore('Alice', 301);
+    await helper.expectPlayerScore('Bob', 301);
+    await helper.expectPlayerScore('Charlie', 301);
   });
 
-  test('should allow setting up a high-low game', async ({ page }) => {
-    await setupTest(page, {
-      players: ['Player 1', 'Player 2'],
-      gameMode: 'high-low',
-      startingLives: 3
-    });
-    
-    // Remove webpack overlay before interactions
-    await removeWebpackOverlay(page);
-    
-    // Verify high-low game started
-    await expect(page.locator('.player-card').first().getByText('Lives: 3')).toBeVisible();
+  test('toggles theme and language persistently in the TopBar', async ({ page }) => {
+    const helper = createTestHelper(page);
+    await helper.navigateToApp();
+
+    // Dark by default
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.getByRole('button', { name: /Switch to light mode/i }).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+
+    // Switch language to PT-BR
+    await page.getByRole('button', { name: /Switch language/i }).click();
+    await expect(page.getByRole('button', { name: /Iniciar Jogo/i })).toBeVisible();
+
+    // Reload preserves theme & language
+    await page.reload();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect(page.getByRole('button', { name: /Iniciar Jogo/i })).toBeVisible();
+  });
+
+  test('asks for confirmation before leaving an active game via Setup', async ({ page }) => {
+    const helper = createTestHelper(page);
+    await helper.navigateToApp();
+    await helper.setupGame({ players: ['Alice', 'Bob'], gameMode: 'countdown', startingScore: 501 });
+
+    const visibleSetupBtn = page.getByRole('button', { name: 'New Setup' }).locator('visible=true');
+    await visibleSetupBtn.click();
+    await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+
+    // Cancel keeps playing
+    await page.getByTestId('confirm-dialog-cancel').click();
+    await expect(page.getByTestId('confirm-dialog')).not.toBeVisible();
+    await helper.expectPlayerScore('Alice', 501);
+
+    // Confirm leaves to Setup
+    await visibleSetupBtn.click();
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByPlaceholder('Player 1 name')).toBeVisible();
   });
 });

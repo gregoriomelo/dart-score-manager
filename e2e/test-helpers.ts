@@ -11,347 +11,115 @@ export interface GameSetupOptions {
 export class TestHelper {
   constructor(private page: Page) {}
 
-  /**
-   * Remove webpack dev server overlay that interferes with tests
-   */
-  async removeWebpackOverlay() {
-    await this.page.evaluate(() => {
-      const overlay = document.getElementById('webpack-dev-server-client-overlay');
-      if (overlay) {
-        overlay.remove();
-      }
-    });
-  }
-
-  /**
-   * Navigate to the app and wait for it to be ready
-   */
   async navigateToApp() {
     await this.page.goto('/', { waitUntil: 'domcontentloaded' });
-    
-    // Remove webpack overlay if it exists
-    await this.removeWebpackOverlay();
-    
-    // Wait for lazy-loaded components to be ready
-    // Look for any player name input placeholder that contains "Player" and "name"
-    await this.page.waitForSelector('input[placeholder*="Player"][placeholder*="name"]', { timeout: 10000 });
+    await this.page.getByPlaceholder('Player 1 name').waitFor({ state: 'visible', timeout: 10000 });
   }
 
-  /**
-   * Set up a game with the specified options
-   */
   async setupGame(options: GameSetupOptions = {}) {
     const {
       players = ['Alice', 'Bob'],
       gameMode = 'countdown',
       startingScore = 501,
       startingLives = 5,
-      totalRounds = 10
+      totalRounds = 10,
     } = options;
 
-    // Fill in the first 2 player names (which are always present)
-    for (let i = 0; i < Math.min(2, players.length); i++) {
-      const playerName = players[i];
-      
-      // Find player input by index using a more flexible selector
-      const playerInput = this.page.locator('input[placeholder*="Player"][placeholder*="name"]').nth(i);
-      await playerInput.fill(playerName);
-    }
-
-    // Add more players if needed
-    for (let i = 2; i < players.length; i++) {
-      const addPlayerButton = this.page.locator('button').filter({ hasText: 'Add Player' });
-      if (await addPlayerButton.isVisible()) {
-        // Remove webpack overlay before clicking
-        await this.removeWebpackOverlay();
-        await addPlayerButton.click();
-        await this.page.waitForSelector('input[placeholder*="Player"][placeholder*="name"]', { timeout: 5000 });
-        const playerInput = this.page.locator('input[placeholder*="Player"][placeholder*="name"]').nth(i);
-        await playerInput.fill(players[i]);
-      }
-    }
-
-    // Set game mode
     if (gameMode === 'high-low') {
-      await this.page.locator('button').filter({ hasText: 'High-Low Challenge' }).click();
-      
-      // Set starting lives if specified
-      if (startingLives !== 5) {
-        const livesInput = this.page.locator('input[type="number"][min="1"][max="10"]');
-        await livesInput.fill(startingLives.toString());
+      await this.page.getByRole('button', { name: /High-Low/i }).click();
+      if ([3, 5, 7].includes(startingLives)) {
+        await this.page.getByRole('button', { name: String(startingLives), exact: true }).click();
+      } else {
+        await this.page.getByLabel('Starting Lives').fill(String(startingLives));
       }
     } else if (gameMode === 'rounds') {
-      await this.page.locator('button').filter({ hasText: 'Highest Score (N Rounds)' }).click();
-      
-      // Set total rounds if specified
-      if (totalRounds !== 10) {
-        const roundsInput = this.page.locator('input[type="number"][min="1"][max="50"]');
-        await roundsInput.fill(totalRounds.toString());
+      await this.page.getByRole('button', { name: /Rounds/i }).click();
+      if ([5, 10, 15, 20].includes(totalRounds)) {
+        await this.page.getByRole('button', { name: String(totalRounds), exact: true }).click();
+      } else {
+        await this.page.getByLabel('Total Rounds').fill(String(totalRounds));
       }
     } else {
-      // Set starting score if specified
-      if (startingScore !== 501) {
-        const scoreInput = this.page.getByPlaceholder('501');
-        await scoreInput.fill(startingScore.toString());
+      if ([301, 501, 701, 1001].includes(startingScore)) {
+        await this.page.getByRole('button', { name: String(startingScore), exact: true }).click();
+      } else {
+        await this.page.getByLabel('Starting Score').fill(String(startingScore));
       }
     }
 
-    // Remove webpack overlay before clicking
-    await this.removeWebpackOverlay();
-    
-    // Start the game
-    await this.page.getByRole('button', { name: 'Start Game' }).click();
-    
-    // Wait for game to load
-    await this.page.waitForSelector('.player-card', { timeout: 10000 });
+    for (let i = 0; i < players.length; i++) {
+      if (i >= 2) {
+        await this.page.getByRole('button', { name: /Add Player/i }).click();
+      }
+      await this.page.getByPlaceholder(`Player ${i + 1} name`).fill(players[i]);
+    }
+
+    await this.page.getByRole('button', { name: /Start Game/i }).click();
+    await this.page.getByTestId('player-card').first().waitFor({ state: 'visible' });
   }
 
-  /**
-   * Submit a score for the current player
-   */
   async submitScore(score: number) {
-    const scoreInput = this.page.getByPlaceholder('Enter score (0-180)');
-    await scoreInput.waitFor({ state: 'visible', timeout: 5000 });
-    await scoreInput.fill(score.toString());
-    
-    const submitButton = this.page.getByRole('button', { name: 'Submit' });
-    await submitButton.waitFor({ state: 'visible', timeout: 5000 });
-    await submitButton.click();
-    
-    // Wait for score update - use a more flexible approach
-    // Wait for any player card to be visible (not necessarily current-player)
-    await this.page.waitForSelector('.player-card', { timeout: 5000 });
-    // Give a small delay for the score to update
-    await this.page.waitForTimeout(200);
-  }
-
-  /**
-   * Wait for a specific player's turn
-   */
-  async waitForPlayerTurn(playerName: string) {
-    await this.page.waitForSelector(`.player-card.current-player:has-text("${playerName}")`, { timeout: 5000 });
-  }
-
-  /**
-   * Get the current score for a player
-   */
-  async getPlayerScore(playerName: string): Promise<number> {
-    const playerCard = this.page.locator('.player-card').filter({ hasText: playerName });
-    const scoreText = await playerCard.getByText(/^\d+$/).first().textContent();
-    return parseInt(scoreText || '0');
-  }
-
-  /**
-   * Get the current lives for a player (high-low mode)
-   */
-  async getPlayerLives(playerName: string): Promise<number> {
-    const playerCard = this.page.locator('.player-card').filter({ hasText: playerName });
-    const livesText = await playerCard.getByText(/Lives: \d+/).textContent();
-    const match = livesText?.match(/Lives: (\d+)/);
-    return match ? parseInt(match[1]) : 0;
-  }
-
-  /**
-   * Get the total score for a player (rounds mode)
-   */
-  async getPlayerTotalScore(playerName: string): Promise<number> {
-    const playerCard = this.page.locator('.player-card').filter({ hasText: playerName });
-    const scoreText = await playerCard.getByText(/^\d+$/).first().textContent();
-    return parseInt(scoreText || '0');
-  }
-
-  /**
-   * Get the current round score for a player (rounds mode)
-   */
-  async getPlayerRoundScore(playerName: string): Promise<number> {
-    const playerCard = this.page.locator('.player-card').filter({ hasText: playerName });
-    const roundInfo = await playerCard.getByText(/Round \d+/).textContent();
-    const match = roundInfo?.match(/Round (\d+)/);
-    return match ? parseInt(match[1]) : 0;
-  }
-
-  /**
-   * Verify that a player has a specific score
-   */
-  async expectPlayerScore(playerName: string, expectedScore: number) {
-    const actualScore = await this.getPlayerScore(playerName);
-    expect(actualScore).toBe(expectedScore);
-  }
-
-  /**
-   * Verify that a player has a specific number of lives
-   */
-  async expectPlayerLives(playerName: string, expectedLives: number) {
-    const actualLives = await this.getPlayerLives(playerName);
-    expect(actualLives).toBe(expectedLives);
-  }
-
-  /**
-   * Verify that a player has a specific total score (rounds mode)
-   */
-  async expectPlayerTotalScore(playerName: string, expectedScore: number) {
-    const actualScore = await this.getPlayerTotalScore(playerName);
-    expect(actualScore).toBe(expectedScore);
-  }
-
-  /**
-   * Verify that a player has a specific round score (rounds mode)
-   */
-  async expectPlayerRoundScore(playerName: string, expectedScore: number) {
-    const actualScore = await this.getPlayerRoundScore(playerName);
-    expect(actualScore).toBe(expectedScore);
-  }
-
-  /**
-   * Reset the game
-   */
-  async resetGame() {
-    await this.page.getByRole('button', { name: 'Reset Game' }).click();
-    await this.page.waitForSelector('.player-card.current-player', { timeout: 5000 });
-    // Give a small delay for the reset to complete
-    await this.page.waitForTimeout(500);
-  }
-
-  /**
-   * Go back to setup
-   */
-  async goToSetup() {
-    await this.page.getByRole('button', { name: 'Back to Setup' }).click();
-    await this.page.waitForSelector('input[placeholder="Player 1 name"]', { timeout: 10000 });
-  }
-
-  /**
-   * Set up players with specific names
-   */
-  async setupPlayers(playerNames: string[]) {
-    for (let i = 0; i < playerNames.length; i++) {
-      const input = this.page.locator(`input[placeholder="Player ${i + 1} name"]`);
-      await input.fill(playerNames[i]);
+    const scoreStr = String(score);
+    for (const digit of scoreStr) {
+      await this.page.getByTestId(`key-${digit}`).click();
     }
+    await this.page.getByTestId('submit-score-btn').click();
   }
 
-  /**
-   * Select game mode
-   */
-  async selectGameMode(mode: 'countdown' | 'high-low' | 'rounds') {
-    if (mode === 'countdown') {
-      await this.page.getByRole('button', { name: 'Countdown' }).click();
-    } else if (mode === 'high-low') {
-      await this.page.getByRole('button', { name: 'High-Low' }).click();
-    } else if (mode === 'rounds') {
-      await this.page.getByRole('button', { name: 'Highest Score (N Rounds)' }).click();
+  async submitQuickScore(score: number) {
+    await this.page.getByTestId(`quick-score-${score}`).click();
+  }
+
+  async submitDarts(darts: Array<{ mult?: 1 | 2 | 3; seg: number | 'miss' | '25' | 'bull' }>) {
+    await this.page.getByTestId('tab-darts').click();
+    for (const dart of darts) {
+      if (dart.mult && dart.mult !== 1) {
+        await this.page.getByTestId(`mult-${dart.mult}`).click();
+      }
+      if (dart.seg === 'miss') {
+        await this.page.getByTestId('dart-miss').click();
+      } else if (dart.seg === '25') {
+        await this.page.getByTestId('dart-25').click();
+      } else if (dart.seg === 'bull') {
+        await this.page.getByTestId('dart-bull').click();
+      } else {
+        await this.page.getByTestId(`dart-seg-${dart.seg}`).click();
+      }
     }
+    await this.page.getByTestId('darts-submit-btn').click();
   }
 
-  /**
-   * Set starting score
-   */
-  async setStartingScore(score: number) {
-    const scoreInput = this.page.locator('input[type="number"]').first();
-    await scoreInput.fill(score.toString());
-  }
-
-  /**
-   * Set starting lives
-   */
-  async setStartingLives(lives: number) {
-    const livesInput = this.page.locator('input[type="number"]').last();
-    await livesInput.fill(lives.toString());
-  }
-
-  /**
-   * Set total rounds (rounds mode)
-   */
-  async setTotalRounds(rounds: number) {
-    const roundsInput = this.page.locator('input[type="number"][min="1"][max="50"]');
-    await roundsInput.fill(rounds.toString());
-  }
-
-  /**
-   * Start the game
-   */
-  async startGame() {
-    await this.page.getByRole('button', { name: 'Start Game' }).click();
-    await this.page.waitForSelector('.player-card.current-player', { timeout: 10000 });
-  }
-
-  /**
-   * Submit a score for a specific player
-   */
-  async submitScoreForPlayer(playerName: string, score: string | number) {
-    // Wait for the player's turn
-    await this.waitForPlayerTurn(playerName);
-    
-    // Submit the score
-    await this.submitScore(Number(score));
-  }
-
-  /**
-   * Set a challenge in high-low mode
-   */
   async setChallenge(direction: 'higher' | 'lower') {
-    if (direction === 'higher') {
-      await this.page.getByRole('button', { name: /higher/i }).click();
-    } else if (direction === 'lower') {
-      await this.page.getByRole('button', { name: /lower/i }).click();
-    }
+    await this.page.getByTestId(`challenge-${direction}-btn`).click();
   }
 
-  /**
-   * Open all players history modal
-   */
-  async openAllPlayersHistory() {
-    // Close any open modals first
-    const closeButton = this.page.locator('.close-button, .modal-close, [aria-label="Close"]');
-    if (await closeButton.isVisible()) {
-      await closeButton.click();
-      await this.page.waitForTimeout(100); // Wait for modal to close
-    }
-    
-    await this.page.getByRole('button', { name: '📊 All History' }).click();
-    await this.page.waitForSelector('.history-view-modal', { timeout: 5000 });
+  playerCard(name: string) {
+    return this.page.locator(`[data-testid="player-card"][data-player-name="${name}"]`);
   }
 
-  /**
-   * Open individual player history modal
-   */
-  async openPlayerHistory(playerName: string) {
-    const playerCard = this.page.locator('.player-card').filter({ hasText: playerName });
-    // Use force click to avoid overlay interception issues
-    await playerCard.getByRole('button', { name: '📊' }).click({ force: true });
-    await this.page.waitForSelector('.history-view-modal', { timeout: 5000 });
+  async expectPlayerScore(name: string, expected: number) {
+    await expect(this.playerCard(name).getByTestId('player-score')).toHaveText(String(expected));
   }
 
+  async expectPlayerLives(name: string, expected: number) {
+    await expect(this.playerCard(name).getByTestId('player-lives')).toHaveText(String(expected));
+  }
 
+  async expectActivePlayer(name: string) {
+    await expect(this.playerCard(name)).toHaveAttribute('data-active', 'true');
+  }
+
+  async openPlayerHistory(name: string) {
+    await this.playerCard(name).getByRole('button', { name: `View ${name}'s history` }).click();
+    await expect(this.page.getByTestId('history-modal')).toBeVisible();
+  }
+
+  async openAllHistory() {
+    await this.page.getByRole('button', { name: 'History', exact: true }).click();
+    await expect(this.page.getByTestId('history-modal')).toBeVisible();
+  }
 }
 
-/**
- * Create a test helper instance
- */
 export function createTestHelper(page: Page): TestHelper {
   return new TestHelper(page);
-}
-
-/**
- * Common test setup for all e2e tests
- */
-export async function setupTest(page: Page, options?: GameSetupOptions) {
-  const helper = createTestHelper(page);
-  await helper.navigateToApp();
-  if (options) {
-    await helper.setupGame(options);
-  }
-  return helper;
-}
-
-/**
- * Remove webpack overlay from page
- */
-export async function removeWebpackOverlay(page: Page) {
-  await page.evaluate(() => {
-    const overlay = document.getElementById('webpack-dev-server-client-overlay');
-    if (overlay) {
-      overlay.remove();
-    }
-  });
 }

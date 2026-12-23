@@ -1,108 +1,139 @@
 {
   "app": {
     "title": "Dart Score Manager",
-    "header": "Dart Score",
-    "offlineMessage": "You are currently offline. Some features may be limited.",
-    "skipToMainContent": "Skip to main content",
-    "performanceDashboard": "Performance Dashboard",
-    "openPerformanceDashboard": "Open performance dashboard"
+    "shortTitle": "DartScore",
+    "offlineMessage": "Offline — saved locally on this device",
+    "skipToMainContent": "Skip to main content"
+  },
+  "topbar": {
+    "undo": "Undo",
+    "history": "History",
+    "soundOn": "Mute sounds",
+    "soundOff": "Enable sounds",
+    "themeLight": "Switch to light mode",
+    "themeDark": "Switch to dark mode",
+    "language": "Switch language",
+    "reset": "Reset",
+    "newGame": "Setup"
   },
   "game": {
     "modes": {
-      "label": "Game Mode:",
-      "countdown": "Countdown (501/301)",
-      "highLow": "High-Low Challenge",
-      "rounds": "Highest Score (N Rounds)"
+      "label": "Game Mode",
+      "countdown": "Countdown",
+      "countdownSubtitle": "Race to zero (301 / 501)",
+      "highLow": "High-Low",
+      "highLowSubtitle": "Beat the challenge or lose a life",
+      "rounds": "Rounds",
+      "roundsSubtitle": "Highest total in N rounds"
     },
     "setup": {
-      "startingScore": "Starting Score:",
-      "startingLives": "Starting Lives:",
-      "totalRounds": "Total Rounds:",
-      "playersSection": "Players (minimum 2):",
+      "startingScore": "Starting Score",
+      "startingLives": "Starting Lives",
+      "totalRounds": "Total Rounds",
+      "customValue": "Custom",
+      "playersSection": "Players (2–8)",
       "addPlayer": "Add Player",
+      "removePlayer": "Remove player {index}",
       "startGame": "Start Game"
     },
     "actions": {
       "submit": "Submit",
+      "clear": "Clear",
+      "backspace": "Delete",
       "bust": "BUST",
       "resetGame": "Reset Game",
       "playAgain": "Play Again",
-      "backToSetup": "Back to Setup",
-      "allHistory": "📊 All History"
+      "backToSetup": "New Setup",
+      "allHistory": "All History"
     },
     "placeholders": {
-      "scoreInput": "Enter score (0-180)",
-      "playerName": "Player {index} name",
-      "startingScore": "501",
-      "startingLives": "5",
-      "totalRounds": "10"
+      "playerName": "Player {index} name"
+    },
+    "entry": {
+      "keypadTab": "Keypad",
+      "dartsTab": "Darts",
+      "quickScores": "Quick",
+      "single": "S",
+      "double": "D",
+      "treble": "T",
+      "singleLabel": "Single",
+      "doubleLabel": "Double",
+      "trebleLabel": "Treble",
+      "miss": "Miss",
+      "bull": "Bull",
+      "outerBull": "25",
+      "dartSlot": "Dart {number}",
+      "total": "Total",
+      "turnPrompt": "{name}'s turn",
+      "enterScore": "Enter score (0–180)"
+    },
+    "stats": {
+      "avg": "Avg",
+      "last": "Last",
+      "checkout": "Checkout",
+      "lives": "{lives} left",
+      "eliminated": "Out"
     },
     "messages": {
-      "gameStarted": "Game started successfully!",
-      "scoreSubmitted": "Score submitted successfully!",
-      "playerAdded": "Player added successfully!",
-      "playerRemoved": "Player removed successfully!",
-      "gameReset": "Game reset successfully!",
-      "challengeSet": "Challenge set successfully!",
       "bust": "BUST!",
-      "winnerCongratulations": "🎉 Congratulations!",
-      "winnerWins": "{name} wins!",
-      "finalScoresCountdown": "Final Scores & History",
-      "finalResultsHighLow": "Final Results",
-      "finalResultsRounds": "Final Scores & Rankings"
+      "winnerTitle": "{name} wins!",
+      "winnerSubtitle": "Final standings",
+      "finalScores": "Final Scores"
     },
     "display": {
-      "playerLives": "Lives: {lives}",
-      "playerScore": "{name}: Lives {lives}",
-      "playerTotalScore": "{name}: {totalScore} points",
-      "playerRoundScore": "{name}: {roundScore} (Round {round})",
-      "historyButtonTitle": "View {name}'s score history",
-      "countdownModeIndicator": "Countdown ({score})",
-      "highLowModeIndicator": "High-Low Challenge",
-      "roundsModeIndicator": "Rounds ({currentRound}/{totalRounds})",
-      "playerTurn": "{name}'s Turn",
-      "playerRank": "Rank #{rank}",
-      "rankingTitle": "Rankings"
+      "countdownBadge": "{score}",
+      "highLowBadge": "High-Low",
+      "roundsBadge": "Round {currentRound}/{totalRounds}",
+      "historyFor": "View {name}'s history"
     },
     "challenge": {
-      "currentChallenge": "Current Challenge",
+      "currentChallenge": "Challenge",
       "mustScore": "must score",
       "higher": "higher",
       "lower": "lower",
       "than": "than",
       "higherThan": "Higher than {score}",
       "lowerThan": "Lower than {score}",
-      "waitingForChallenge": "Waiting for challenge to be set..."
+      "pickDirection": "Next target for {name}"
     },
-    "calculator": {
-      "title": "Dart Score Calculator",
-      "dartLabel": "Dart {number}",
-      "dartInputLabel": "Dart {number} score (0-60)",
-      "resetLabel": "Reset calculator",
-      "resetButton": "Reset",
-      "cancelLabel": "Cancel calculator",
-      "cancelButton": "Cancel",
-      "submitLabel": "Submit total score",
-      "submitButton": "Submit",
-      "helpText": "Enter individual dart scores (0-60 each). The total will be calculated and submitted automatically.",
-      "showCalculator": "Show calculator",
-      "hideCalculator": "Hide calculator",
-      "showButton": "Show Calculator",
-      "hideButton": "Hide Calculator"
+    "history": {
+      "playerTitle": "{name}'s History",
+      "allTitle": "Game History",
+      "empty": "No throws recorded yet.",
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "close": "Close",
+      "turn": "Turn",
+      "round": "Round",
+      "player": "Player",
+      "thrown": "Score",
+      "remaining": "Left",
+      "total": "Total",
+      "challenge": "Challenge",
+      "result": "Result",
+      "lives": "Lives",
+      "pass": "Pass",
+      "fail": "Fail",
+      "bust": "Bust",
+      "turns": "Turns",
+      "undoLast": "Undo Last Move"
+    },
+    "shortcuts": {
+      "keypadHint": "Type 0–180 · Enter submit",
+      "keypadBustHint": "B bust",
+      "dartsHint": "S/D/T + 1–20 · Space next · B bull · M miss · Enter submit",
+      "highLowHint": "↑ Higher · ↓ Lower",
+      "undoHint": "⌘/Ctrl+Z undo"
+    },
+    "leaveConfirm": {
+      "title": "Leave current game?",
+      "message": "You are leaving a game in progress to start a new one. Current scores will be lost.",
+      "cancel": "Keep Playing",
+      "confirm": "Leave & New Setup"
     }
   },
   "errors": {
-    "invalidScore": "Please enter a valid score (0-180)",
-    "invalidScoreEntry": "Invalid score entry",
-    "scoreTooHigh": "Score cannot exceed 180",
-    "scoreTooLow": "Score cannot be negative",
-    "invalidPlayerName": "Player name must be between 1 and 20 characters",
-    "tooFewPlayers": "At least 2 players are required to start a game",
-    "tooManyPlayers": "Maximum 8 players allowed",
-    "invalidStartingScore": "Starting score must be greater than 0",
-    "invalidStartingLives": "Starting lives must be between 1 and 10"
-  },
-  "performance": {
-    "title": "Performance Dashboard"
+    "invalidPlayerName": "Player names must be 1 to 20 characters",
+    "tooFewPlayers": "At least 2 players are required to start"
   }
 }

@@ -1,5 +1,5 @@
 import { GameState, HighLowChallenge } from '../../../../shared/types/game';
-import { nextPlayer } from './core';
+import { createMonotonicTimestamp, nextPlayer } from './core';
 
 export const setHighLowChallenge = (
   gameState: GameState,
@@ -48,7 +48,7 @@ export const processHighLowTurn = (gameState: GameState, playerId: string, score
   const historyEntry = {
     score,
     previousScore: currentPlayer.score,
-    timestamp: new Date(),
+    timestamp: createMonotonicTimestamp(gameState),
     turnNumber: currentPlayer.scoreHistory.length + 1,
     challengeDirection: challenge.direction,
     challengeTarget: challenge.targetScore,

@@ -1,181 +1,183 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GameMode } from './shared/types/game';
-import { useGameManager } from './features/game/hooks/useGameManager';
-import { LazyComponent, LazyPlayerSetup } from './app/components/LazyComponents';
-import GameModeRouter from './features/game/components/GameModeRouter';
-import PerformanceDashboard from './features/performance/components/PerformanceDashboard';
-import { announceToScreenReader } from './shared/utils/accessibility';
-import { usePerformanceTracking } from './features/performance/utils/performance';
-
-import { registerServiceWorker } from './utils/serviceWorker';
-import { useResponsive } from './hooks/useResponsive';
-import { useDeviceCapabilities } from './hooks/useTouch';
-
-import LanguageSwitcher from './components/LanguageSwitcher';
-import GitHubRibbon from './components/GitHubRibbon';
-import { onOnlineStatusChange } from './utils/serviceWorker';
+import { WifiOff } from 'lucide-react';
+import { GameProvider, useGame } from './features/game/context/GameContext';
+import { useTheme } from './hooks/useTheme';
+import { soundManager } from './utils/audio/soundManager';
+import { TopBar } from './components/TopBar';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import PlayerSetup from './features/player/components/PlayerSetup';
+import GameBoard from './features/game/components/GameBoard';
 import './i18n';
-import './App.css';
 
-// Check if we're in development mode (not building for GitHub Pages)
-const isDevelopment = import.meta.env.DEV;
-
-function AppContent() {
-  // Performance tracking
-  usePerformanceTracking('App');
-  const { t } = useTranslation();
-  const [showPerformanceDashboard, setShowPerformanceDashboard] = useState(false);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-
-  // Responsive and device capabilities
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { isMobile } = useResponsive();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { isTouch } = useDeviceCapabilities();
-  
-  // Responsive design features implemented using isMobile and isTouch
-
-  // Service worker registration
-  useEffect(() => {
-    registerServiceWorker({
-      onSuccess: () => {
-        // Service Worker registered successfully
-      },
-      onUpdate: () => {
-        // Service Worker update available - could show notification to prompt user to update
-      },
-      onError: (error) => {
-        console.error('Service Worker registration failed:', error);
-      },
-    });
-  }, []);
-
-  // Online/offline status monitoring
-  useEffect(() => {
-    const unsubscribe = onOnlineStatusChange((online) => {
-      setIsOnline(online);
-    });
-
-    return unsubscribe;
-  }, []);
-
+const AppContent: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const { theme, toggleTheme } = useTheme();
   const {
     gameState,
     currentPlayer,
-    initializeGame,
+    canUndo,
     startNewGame,
     submitScore,
-    goToNextPlayer,
-    resetCurrentGame,
-    clearStoredGame,
-    setChallengeForHighLow,
+    setChallenge,
     submitHighLowScore,
     undoLastMove,
-    canUndo,
-  } = useGameManager();
+    resetCurrentGame,
+    newGame,
+  } = useGame();
 
-  const handleStartGame = (playerNames: string[], gameMode: GameMode, startingScore: number, startingLives: number, totalRounds?: number) => {
-    initializeGame(playerNames, gameMode, startingScore, startingLives, totalRounds);
-    startNewGame();
-    announceToScreenReader(`Game started with ${playerNames.length} players in ${gameMode} mode`);
-  };
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => soundManager.isEnabled());
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
-  const handleNewGame = () => {
-    clearStoredGame();
-  };
+  const isPlaying = gameState.players.length > 0;
 
-  if (gameState.players.length === 0) {
-    return (
-      <div className="App">
-        <GitHubRibbon />
-        <LanguageSwitcher />
-        {/* Offline indicator */}
-        {!isOnline && (
-          <div className="offline-indicator show">
-            {t('app.offlineMessage')}
-          </div>
-        )}
-        
-        <a href="#main-content" className="skip-link">
-          {t('app.skipToMainContent')}
-        </a>
-        {isDevelopment && (
-          <button
-            onClick={() => setShowPerformanceDashboard(true)}
-            className="performance-toggle"
-            aria-label={t('app.openPerformanceDashboard')}
-            title={t('app.performanceDashboard')}
-          >
-            📊
-          </button>
-        )}
-        <main id="main-content" role="main">
-          <LazyComponent>
-            <LazyPlayerSetup onStartGame={handleStartGame} />
-          </LazyComponent>
-        </main>
-        {isDevelopment && (
-          <PerformanceDashboard
-            isVisible={showPerformanceDashboard}
-            onClose={() => setShowPerformanceDashboard(false)}
-          />
-        )}
-      </div>
-    );
-  }
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isPlaying || !canUndo) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (document.querySelector('[role="dialog"]')) {
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undoLastMove();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPlaying, canUndo, undoLastMove]);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      soundManager.setEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleLanguage = useCallback(() => {
+    const isPt = i18n.language.toLowerCase().startsWith('pt');
+    void i18n.changeLanguage(isPt ? 'en' : 'pt-BR');
+  }, [i18n]);
+
+  const handleRequestNewSetup = useCallback(() => {
+    if (isPlaying && !gameState.gameFinished) {
+      setShowLeaveConfirm(true);
+      return;
+    }
+    setShowAllHistory(false);
+    newGame();
+  }, [isPlaying, gameState.gameFinished, newGame]);
+
+  const handleConfirmLeave = useCallback(() => {
+    setShowLeaveConfirm(false);
+    setShowAllHistory(false);
+    newGame();
+  }, [newGame]);
 
   return (
-    <div className="App">
-      <GitHubRibbon />
-      {/* Offline indicator */}
-      {!isOnline && (
-        <div className="offline-indicator show">
-          {t('app.offlineMessage')}
-        </div>
-      )}
-      
-      <a href="#main-content" className="skip-link">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-amber-500 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950"
+      >
         {t('app.skipToMainContent')}
       </a>
-      {isDevelopment && (
-        <button
-          onClick={() => setShowPerformanceDashboard(true)}
-          className="performance-toggle"
-          aria-label={t('app.openPerformanceDashboard')}
-          title={t('app.performanceDashboard')}
+
+      <TopBar
+        gameState={gameState}
+        isPlaying={isPlaying}
+        canUndo={canUndo}
+        soundEnabled={soundEnabled}
+        theme={theme}
+        onUndo={undoLastMove}
+        onOpenHistory={() => setShowAllHistory(true)}
+        onToggleSound={handleToggleSound}
+        onToggleTheme={toggleTheme}
+        onToggleLanguage={handleToggleLanguage}
+        onResetGame={resetCurrentGame}
+        onBackToSetup={handleRequestNewSetup}
+      />
+
+      {!isOnline && (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
         >
-          📊
-        </button>
+          <WifiOff className="h-3.5 w-3.5" />
+          <span>{t('app.offlineMessage')}</span>
+        </div>
       )}
-              <main id="main-content" role="main">
-          <GameModeRouter
+
+      <main
+        id="main-content"
+        className={`flex-1 ${isPlaying && !gameState.gameFinished ? 'min-h-0 overflow-hidden' : 'overflow-y-auto'}`}
+      >
+        {!isPlaying ? (
+          <PlayerSetup onStartGame={startNewGame} />
+        ) : (
+          <GameBoard
             gameState={gameState}
             currentPlayer={currentPlayer}
+            canUndo={canUndo}
+            showAllHistory={showAllHistory}
+            onCloseAllHistory={() => setShowAllHistory(false)}
+            onOpenAllHistory={() => setShowAllHistory(true)}
             onSubmitScore={submitScore}
-            onNextPlayer={goToNextPlayer}
-            onResetGame={resetCurrentGame}
-            onNewGame={handleNewGame}
-            onSetChallenge={setChallengeForHighLow}
+            onSetChallenge={setChallenge}
             onSubmitHighLowScore={submitHighLowScore}
             onUndoLastMove={undoLastMove}
-            canUndo={canUndo}
+            onResetGame={resetCurrentGame}
+            onNewGame={handleRequestNewSetup}
           />
-        </main>
-      {isDevelopment && (
-        <PerformanceDashboard
-          isVisible={showPerformanceDashboard}
-          onClose={() => setShowPerformanceDashboard(false)}
-        />
-      )}
+        )}
+      </main>
+
+      <ConfirmDialog
+        isOpen={showLeaveConfirm}
+        title={t('game.leaveConfirm.title')}
+        message={t('game.leaveConfirm.message')}
+        cancelLabel={t('game.leaveConfirm.cancel')}
+        confirmLabel={t('game.leaveConfirm.confirm')}
+        onCancel={() => setShowLeaveConfirm(false)}
+        onConfirm={handleConfirmLeave}
+      />
     </div>
   );
-}
+};
 
-function App() {
-  return (
+const App: React.FC = () => (
+  <GameProvider>
     <AppContent />
-  );
-}
+  </GameProvider>
+);
 
 export default App;

@@ -1,8 +1,3 @@
-/**
- * Sound Manager for Dart Score Manager
- * Handles audio context, sound loading, and playback
- */
-
 export interface SoundConfig {
   volume: number;
   enabled: boolean;
@@ -10,60 +5,67 @@ export interface SoundConfig {
 
 export type SoundType = 'celebration' | 'bust' | 'lifeLost' | 'elimination';
 
+const SOUND_STORAGE_KEY = 'dart-sound-enabled';
+
+const readInitialEnabled = (): boolean => {
+  try {
+    return localStorage.getItem(SOUND_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
 class SoundManager {
   private audioContext: AudioContext | null = null;
   private sounds: Map<SoundType, AudioBuffer> = new Map();
   private config: SoundConfig = {
     volume: 0.7,
-    enabled: false, // Default off as requested
+    enabled: readInitialEnabled(),
   };
 
-  /**
-   * Initialize the audio context and load sounds
-   */
-  async initialize(): Promise<void> {
+  private ensureInitialized(): void {
+    if (this.audioContext) {
+      if (this.audioContext.state === 'suspended') {
+        void this.audioContext.resume();
+      }
+      return;
+    }
+
     try {
-      // Handle both standard AudioContext and WebKit AudioContext
-      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioContextClass =
+        window.AudioContext ||
+        (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+
       this.audioContext = new AudioContextClass();
-      await this.loadSounds();
+      if (this.audioContext.state === 'suspended') {
+        void this.audioContext.resume();
+      }
+      this.loadSounds();
     } catch (error) {
       console.warn('Audio context initialization failed:', error);
     }
   }
 
-  /**
-   * Generate sounds programmatically using Web Audio API
-   */
-  private async loadSounds(): Promise<void> {
+  private loadSounds(): void {
     if (!this.audioContext) return;
 
-    // Generate celebration sound (happy, ascending tones)
     this.sounds.set('celebration', this.generateCelebrationSound());
-    
-    // Generate bust sound (low, negative tone)
-    this.sounds.set('bust', this.generateBustSound());
-    
-    // Generate life lost sound (same as bust for consistency)
-    this.sounds.set('lifeLost', this.generateBustSound());
-    
-    // Generate elimination sound (sad, descending tone)
+    const bustBuffer = this.generateBustSound();
+    this.sounds.set('bust', bustBuffer);
+    this.sounds.set('lifeLost', bustBuffer);
     this.sounds.set('elimination', this.generateEliminationSound());
   }
 
-  /**
-   * Generate a celebration sound (happy, ascending tones)
-   */
   private generateCelebrationSound(): AudioBuffer {
     if (!this.audioContext) throw new Error('Audio context not initialized');
 
     const sampleRate = this.audioContext.sampleRate;
-    const duration = 1.0; // 1 second
+    const duration = 1.0;
     const buffer = this.audioContext.createBuffer(1, sampleRate * duration, sampleRate);
     const data = buffer.getChannelData(0);
 
-    // Create a happy, ascending melody
-    const frequencies = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    const frequencies = [523.25, 659.25, 783.99, 1046.5];
     const noteDuration = duration / frequencies.length;
 
     for (let i = 0; i < frequencies.length; i++) {
@@ -73,7 +75,7 @@ class SoundManager {
 
       for (let j = startSample; j < endSample && j < data.length; j++) {
         const time = (j - startSample) / sampleRate;
-        const envelope = Math.exp(-time * 3); // Quick decay
+        const envelope = Math.exp(-time * 3);
         data[j] = Math.sin(2 * Math.PI * frequency * time) * envelope * 0.3;
       }
     }
@@ -81,62 +83,50 @@ class SoundManager {
     return buffer;
   }
 
-  /**
-   * Generate a bust sound (explosion-like)
-   */
   private generateBustSound(): AudioBuffer {
     if (!this.audioContext) throw new Error('Audio context not initialized');
 
     const sampleRate = this.audioContext.sampleRate;
-    const duration = 0.8; // 0.8 seconds for explosion
+    const duration = 0.8;
     const buffer = this.audioContext.createBuffer(1, sampleRate * duration, sampleRate);
     const data = buffer.getChannelData(0);
 
-    // Create explosion sound with multiple components
     for (let i = 0; i < data.length; i++) {
       const time = i / sampleRate;
       let sample = 0;
 
-      // 1. Initial sharp crack (high frequency burst)
       if (time < 0.1) {
-        const crackFreq = 800 + Math.random() * 400; // Random high frequency
-        const crackEnvelope = Math.exp(-time * 20); // Very quick decay
+        const crackFreq = 800 + Math.random() * 400;
+        const crackEnvelope = Math.exp(-time * 20);
         sample += Math.sin(2 * Math.PI * crackFreq * time) * crackEnvelope * 0.3;
       }
 
-      // 2. Low rumble (explosion body)
-      const rumbleFreq = 60 + Math.sin(time * 10) * 20; // Vibrating low frequency
-      const rumbleEnvelope = Math.exp(-time * 2); // Slower decay
+      const rumbleFreq = 60 + Math.sin(time * 10) * 20;
+      const rumbleEnvelope = Math.exp(-time * 2);
       sample += Math.sin(2 * Math.PI * rumbleFreq * time) * rumbleEnvelope * 0.4;
 
-      // 3. Mid-frequency boom
       const boomFreq = 120 + Math.sin(time * 5) * 30;
       const boomEnvelope = Math.exp(-time * 3);
       sample += Math.sin(2 * Math.PI * boomFreq * time) * boomEnvelope * 0.3;
 
-      // 4. Add some noise for realism
       const noiseEnvelope = Math.exp(-time * 4);
       sample += (Math.random() * 2 - 1) * noiseEnvelope * 0.2;
 
-      data[i] = Math.max(-1, Math.min(1, sample)); // Clamp to prevent distortion
+      data[i] = Math.max(-1, Math.min(1, sample));
     }
 
     return buffer;
   }
 
-  /**
-   * Generate an elimination sound (sad, descending tone)
-   */
   private generateEliminationSound(): AudioBuffer {
     if (!this.audioContext) throw new Error('Audio context not initialized');
 
     const sampleRate = this.audioContext.sampleRate;
-    const duration = 1.2; // 1.2 seconds
+    const duration = 1.2;
     const buffer = this.audioContext.createBuffer(1, sampleRate * duration, sampleRate);
     const data = buffer.getChannelData(0);
 
-    // Create a sad, descending melody
-    const frequencies = [392.00, 349.23, 293.66, 261.63]; // G4, F4, D4, C4
+    const frequencies = [392.0, 349.23, 293.66, 261.63];
     const noteDuration = duration / frequencies.length;
 
     for (let i = 0; i < frequencies.length; i++) {
@@ -146,7 +136,7 @@ class SoundManager {
 
       for (let j = startSample; j < endSample && j < data.length; j++) {
         const time = (j - startSample) / sampleRate;
-        const envelope = Math.exp(-time * 2); // Slower decay for sad effect
+        const envelope = Math.exp(-time * 2);
         data[j] = Math.sin(2 * Math.PI * frequency * time) * envelope * 0.25;
       }
     }
@@ -154,11 +144,13 @@ class SoundManager {
     return buffer;
   }
 
-  /**
-   * Play a sound effect
-   */
   playSound(soundType: SoundType): void {
-    if (!this.config.enabled || !this.audioContext || !this.sounds.has(soundType)) {
+    if (!this.config.enabled) {
+      return;
+    }
+
+    this.ensureInitialized();
+    if (!this.audioContext || !this.sounds.has(soundType)) {
       return;
     }
 
@@ -181,39 +173,30 @@ class SoundManager {
     }
   }
 
-  /**
-   * Enable or disable sound effects
-   */
   setEnabled(enabled: boolean): void {
     this.config.enabled = enabled;
-    
-    // Resume audio context if it was suspended (required for user interaction)
-    if (enabled && this.audioContext?.state === 'suspended') {
-      this.audioContext.resume();
+    try {
+      localStorage.setItem(SOUND_STORAGE_KEY, String(enabled));
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (enabled) {
+      this.ensureInitialized();
     }
   }
 
-  /**
-   * Set volume level (0.0 to 1.0)
-   */
   setVolume(volume: number): void {
     this.config.volume = Math.max(0, Math.min(1, volume));
   }
 
-  /**
-   * Get current configuration
-   */
   getConfig(): SoundConfig {
     return { ...this.config };
   }
 
-  /**
-   * Check if audio is enabled
-   */
   isEnabled(): boolean {
     return this.config.enabled;
   }
 }
 
-// Export singleton instance
 export const soundManager = new SoundManager();

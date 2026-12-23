@@ -20,14 +20,12 @@ i18n
   .init({
     resources,
     fallbackLng: 'en',
-    debug: process.env.NODE_ENV === 'development',
-    
+    debug: false,
     interpolation: {
-      escapeValue: false, // React already escapes values
+      escapeValue: false,
       prefix: '{',
       suffix: '}',
     },
-    
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],
