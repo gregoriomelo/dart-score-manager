@@ -11,6 +11,10 @@ export const setHighLowChallenge = (
     throw new Error('Can only set High-Low challenge in High-Low game mode');
   }
 
+  if (gameState.gameFinished) {
+    return gameState;
+  }
+
   const challenge: HighLowChallenge = {
     playerId,
     direction,
@@ -26,6 +30,14 @@ export const setHighLowChallenge = (
 export const processHighLowTurn = (gameState: GameState, playerId: string, score: number): GameState => {
   if (gameState.gameMode !== 'high-low') {
     throw new Error('Can only process High-Low turn in High-Low game mode');
+  }
+
+  if (gameState.gameFinished) {
+    return gameState;
+  }
+
+  if (!Number.isInteger(score) || score < 0 || score > 180) {
+    throw new Error('Invalid score: must be an integer between 0 and 180');
   }
 
   if (!gameState.highLowChallenge) {
@@ -86,10 +98,13 @@ export const processHighLowTurn = (gameState: GameState, playerId: string, score
 
     const playersWithLives = updatedPlayers.filter(p => (p.lives || 0) > 0);
     const gameFinished = playersWithLives.length <= 1;
-    const winner = gameFinished ? playersWithLives[0] || null : null;
+    let winner = gameFinished ? playersWithLives[0] || null : null;
 
     if (winner) {
-      updatedPlayers[updatedPlayers.findIndex(p => p.id === winner.id)].isWinner = true;
+      const winnerIdx = updatedPlayers.findIndex(p => p.id === winner!.id);
+      const winnerPlayer = { ...updatedPlayers[winnerIdx], isWinner: true };
+      updatedPlayers[winnerIdx] = winnerPlayer;
+      winner = winnerPlayer;
     }
 
     const nextState: GameState = {

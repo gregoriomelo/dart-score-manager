@@ -74,6 +74,84 @@ describe('GameBoard', () => {
     expect(onSetChallenge).toHaveBeenLastCalledWith('lower', 40);
   });
 
+  it('disables impossible High-Low targets (Lower than 0, Higher than 180) and blocks their shortcuts', () => {
+    const onSetChallenge = vi.fn();
+    let stateAtZero = createGameState(['Alice', 'Bob'], 501, 'high-low', 3);
+    stateAtZero = {
+      ...stateAtZero,
+      players: stateAtZero.players.map((p, i) =>
+        i === 0
+          ? {
+              ...p,
+              score: 0,
+              scoreHistory: [
+                { score: 0, previousScore: 40, timestamp: new Date(), turnNumber: 1 },
+              ],
+            }
+          : p
+      ),
+    } as typeof stateAtZero;
+
+    const { rerender } = render(
+      <GameBoard
+        gameState={stateAtZero}
+        currentPlayer={stateAtZero.players[1]}
+        canUndo={true}
+        showAllHistory={false}
+        onCloseAllHistory={noop}
+        onOpenAllHistory={noop}
+        onSubmitScore={noop}
+        onSetChallenge={onSetChallenge}
+        onSubmitHighLowScore={noop}
+        onUndoLastMove={noop}
+        onResetGame={noop}
+        onNewGame={noop}
+      />
+    );
+
+    expect(screen.getByTestId('challenge-lower-btn')).toBeDisabled();
+    expect(screen.getByTestId('challenge-higher-btn')).not.toBeDisabled();
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(onSetChallenge).not.toHaveBeenCalled();
+
+    const stateAtMax = {
+      ...stateAtZero,
+      players: stateAtZero.players.map((p, i) =>
+        i === 0
+          ? {
+              ...p,
+              score: 180,
+              scoreHistory: [
+                { score: 180, previousScore: 40, timestamp: new Date(), turnNumber: 1 },
+              ],
+            }
+          : p
+      ),
+    } as typeof stateAtZero;
+
+    rerender(
+      <GameBoard
+        gameState={stateAtMax}
+        currentPlayer={stateAtMax.players[1]}
+        canUndo={true}
+        showAllHistory={false}
+        onCloseAllHistory={noop}
+        onOpenAllHistory={noop}
+        onSubmitScore={noop}
+        onSetChallenge={onSetChallenge}
+        onSubmitHighLowScore={noop}
+        onUndoLastMove={noop}
+        onResetGame={noop}
+        onNewGame={noop}
+      />
+    );
+
+    expect(screen.getByTestId('challenge-higher-btn')).toBeDisabled();
+    expect(screen.getByTestId('challenge-lower-btn')).not.toBeDisabled();
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(onSetChallenge).not.toHaveBeenCalled();
+  });
+
   it('opens player history modal when clicking history button on a player card', () => {
     let state = createGameState(['Alice', 'Bob'], 501, 'countdown');
     state = updatePlayerScore(state, state.players[0].id, 100);

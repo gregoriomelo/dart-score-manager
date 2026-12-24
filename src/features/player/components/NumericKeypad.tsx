@@ -6,6 +6,7 @@ interface NumericKeypadProps {
   isActive: boolean;
   canBust: boolean;
   showBustButton: boolean;
+  resetTrigger?: string | number;
   onSubmitScore: (score: number) => void;
   onSubmitBust?: () => void;
 }
@@ -17,12 +18,17 @@ const NumericKeypad: React.FC<NumericKeypadProps> = ({
   isActive,
   canBust,
   showBustButton,
+  resetTrigger,
   onSubmitScore,
   onSubmitBust,
 }) => {
   const { t } = useTranslation();
   const [buffer, setBuffer] = useState<string>('');
   const [invalidFlash, setInvalidFlash] = useState(false);
+
+  useEffect(() => {
+    setBuffer('');
+  }, [resetTrigger]);
 
   const triggerInvalid = useCallback(() => {
     setInvalidFlash(true);

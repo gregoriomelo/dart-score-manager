@@ -214,6 +214,7 @@ const GameBoard: React.FC<GameBoardProps> = ({
             <ScoreEntryPanel
               currentPlayer={currentPlayer}
               showBustButton={isCountdownGameState(gameState)}
+              resetTrigger={`${currentPlayer.id}-${historyVersion}`}
               onSubmitScore={handleScoreSubmit}
               onSubmitBust={isCountdownGameState(gameState) ? handleBustSubmit : undefined}
             />

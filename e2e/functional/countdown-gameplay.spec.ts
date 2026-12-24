@@ -24,20 +24,25 @@ test.describe('Countdown Gameplay', () => {
     await helper.expectPlayerScore('Bob', 70);
     await helper.expectActivePlayer('Alice');
 
-    // Bust keeps score at 110 and shows bust banner
+    // Bust keeps score at 110, shows bust banner, and advances to Bob
     await page.getByTestId('bust-btn').click();
     await expect(page.getByTestId('bust-banner')).toBeVisible();
     await helper.expectPlayerScore('Alice', 110);
+    await helper.expectActivePlayer('Bob');
     // Average drops to 110 remaining => 60 / 2 = 30.0
     await expect(helper.playerCard('Alice').getByTestId('player-avg')).toContainText('30.0');
 
-    // Reload preserves exact state synchronously
+    // Reload preserves exact state and active player synchronously
     await page.reload();
     await helper.expectPlayerScore('Alice', 110);
     await helper.expectPlayerScore('Bob', 70);
+    await helper.expectActivePlayer('Bob');
     await expect(page.getByTestId('mode-badge')).toHaveText('170');
 
-    // Alice finishes the game
+    // Bob takes a turn, then Alice finishes the game
+    await helper.submitScore(20);
+    await helper.expectPlayerScore('Bob', 50);
+    await helper.expectActivePlayer('Alice');
     await helper.submitScore(110);
     await expect(page.getByTestId('winner-announcement')).toContainText('Alice wins!');
   });

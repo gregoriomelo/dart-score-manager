@@ -236,4 +236,49 @@ describe('ScoreEntryPanel', () => {
     }
     expect(onSubmitScore).toHaveBeenCalledWith(60);
   });
+
+  it('clears partial Keypad and Darts buffers when resetTrigger changes while keeping active tab', () => {
+    const { rerender } = render(
+      <ScoreEntryPanel
+        currentPlayer={makePlayer(501)}
+        showBustButton={true}
+        resetTrigger="p1-0"
+        onSubmitScore={onSubmitScore}
+        onSubmitBust={onSubmitBust}
+      />
+    );
+
+    // Partial Keypad entry cleared on trigger change
+    fireEvent.click(screen.getByTestId('key-4'));
+    expect(screen.getByTestId('score-display')).toHaveTextContent('4');
+
+    rerender(
+      <ScoreEntryPanel
+        currentPlayer={makePlayer(401)}
+        showBustButton={true}
+        resetTrigger="p2-1"
+        onSubmitScore={onSubmitScore}
+        onSubmitBust={onSubmitBust}
+      />
+    );
+    expect(screen.getByTestId('score-display')).toHaveTextContent('—');
+
+    // Switch to Darts tab, enter a dart, trigger reset -> cleared while Darts tab stays active
+    fireEvent.click(screen.getByTestId('tab-darts'));
+    fireEvent.click(screen.getByTestId('mult-3'));
+    fireEvent.click(screen.getByTestId('dart-seg-20'));
+    expect(screen.getByTestId('dart-slot-0')).toHaveTextContent('T20');
+
+    rerender(
+      <ScoreEntryPanel
+        currentPlayer={makePlayer(341)}
+        showBustButton={true}
+        resetTrigger="p1-2"
+        onSubmitScore={onSubmitScore}
+        onSubmitBust={onSubmitBust}
+      />
+    );
+    expect(screen.getByTestId('darts-pad')).toBeInTheDocument();
+    expect(screen.getByTestId('darts-total')).toHaveTextContent('0');
+  });
 });

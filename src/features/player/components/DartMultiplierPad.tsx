@@ -11,6 +11,7 @@ interface DartThrow {
 
 interface DartMultiplierPadProps {
   isActive?: boolean;
+  resetTrigger?: string | number;
   onSubmitScore: (score: number) => void;
 }
 
@@ -41,11 +42,17 @@ const isAllowedBuffer = (next: string): boolean => {
   return n >= 1 && n <= 20;
 };
 
-const DartMultiplierPad: React.FC<DartMultiplierPadProps> = ({ isActive = true, onSubmitScore }) => {
+const DartMultiplierPad: React.FC<DartMultiplierPadProps> = ({ isActive = true, resetTrigger, onSubmitScore }) => {
   const { t } = useTranslation();
   const [multiplier, setMultiplier] = useState<Multiplier>(1);
   const [darts, setDarts] = useState<DartThrow[]>([]);
   const [numBuffer, setNumBuffer] = useState<string>('');
+
+  useEffect(() => {
+    setDarts([]);
+    setNumBuffer('');
+    setMultiplier(1);
+  }, [resetTrigger]);
 
   const total = useMemo(() => darts.reduce((sum, dart) => sum + dart.value, 0), [darts]);
   const isFull = darts.length >= 3;

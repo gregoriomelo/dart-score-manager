@@ -125,7 +125,11 @@ export const isValidScore = (currentScore: number, scoreToSubtract: number): boo
 };
 
 export const isValidRoundsScore = (score: number): boolean => {
-  return score >= 0 && score <= 180;
+  return Number.isInteger(score) && score >= 0 && score <= 180;
+};
+
+const isValidDartTurnScore = (score: number): boolean => {
+  return Number.isInteger(score) && score >= 0 && score <= 180;
 };
 
 export const isBust = (currentScore: number, scoreToSubtract: number): boolean => {
@@ -248,6 +252,10 @@ const updateCountdownPlayerScore = (
   playerId: string,
   scoreToSubtract: number
 ): CountdownGameState => {
+  if (gameState.gameFinished) {
+    return gameState;
+  }
+
   const playerIndex = gameState.players.findIndex(p => p.id === playerId);
   
   if (playerIndex === -1) {
@@ -256,13 +264,14 @@ const updateCountdownPlayerScore = (
 
   const currentPlayer = gameState.players[playerIndex];
   
-  if (scoreToSubtract < 0 || scoreToSubtract > 180) {
-    throw new Error('Invalid score: exceeds maximum possible score');
+  if (!isValidDartTurnScore(scoreToSubtract)) {
+    throw new Error('Invalid score: must be an integer between 0 and 180');
   }
 
   // Check for bust
   const bustOccurred = isBust(currentPlayer.score, scoreToSubtract);
   const updatedPlayers = [...gameState.players];
+  const nextIndex = (playerIndex + 1) % gameState.players.length;
   
   // Calculate turn number based on existing history
   const turnNumber = currentPlayer.scoreHistory.length + 1;
@@ -280,10 +289,21 @@ const updateCountdownPlayerScore = (
       score: currentPlayer.turnStartScore,
       scoreHistory: [...currentPlayer.scoreHistory, historyEntry],
     };
+
+    const playersWithTurnStart = updatedPlayers.map((player, index) => {
+      if (index === nextIndex) {
+        return {
+          ...player,
+          turnStartScore: player.score,
+        };
+      }
+      return player;
+    });
     
     return {
       ...gameState,
-      players: updatedPlayers as CountdownPlayer[],
+      players: playersWithTurnStart,
+      currentPlayerIndex: nextIndex,
       lastThrowWasBust: true,
     };
   }
@@ -306,7 +326,16 @@ const updateCountdownPlayerScore = (
   const winner = updatedPlayers.find(p => p.isWinner) || null;
   const gameFinished = winner !== null;
 
-  const nextIndex = (playerIndex + 1) % gameState.players.length;
+  if (gameFinished) {
+    return {
+      ...gameState,
+      players: updatedPlayers,
+      currentPlayerIndex: playerIndex,
+      gameFinished,
+      winner,
+      lastThrowWasBust: false,
+    };
+  }
   
   const playersWithTurnStart = updatedPlayers.map((player, index) => {
     if (index === nextIndex) {
@@ -408,7 +437,7 @@ export const resetGame = (gameState: GameState, startingLives?: number, starting
     const resetPlayers = gameState.players.map(player => ({
       ...player,
       score: 40, // Reset to 40 for High-Low mode
-      lives: startingLives || 5, // Use configurable lives parameter
+      lives: startingLives || gameState.startingLives || 5, // Use configurable lives parameter
       scoreHistory: [],
       isWinner: false,
       turnStartScore: 40,
@@ -501,9 +530,10 @@ export const undoLastScore = (gameState: GameState): GameState => {
     isWinner: false, // Reset winner status
   };
 
-  // Update the players array
-  const updatedPlayers = [...gameState.players];
-  updatedPlayers[playerIndex] = updatedPlayer;
+  // Update the players array and clear winner status on all players when undoing
+  const updatedPlayers = gameState.players.map((p, idx) =>
+    idx === playerIndex ? updatedPlayer : p.isWinner ? { ...p, isWinner: false } : p
+  );
 
   // Determine the new current player index
   // We need to go back to the player who made the last move
@@ -517,18 +547,13 @@ export const undoLastScore = (gameState: GameState): GameState => {
       ...countdownPlayer,
       turnStartScore: (entry as ScoreHistoryEntry).previousScore,
     };
-    
-    // Check if game is still finished
-    const winner = updatedPlayers.find(p => p.isWinner) as CountdownPlayer | null;
-    const gameFinished = winner !== null && winner !== undefined;
-    
 
     return {
       ...gameState,
       players: updatedPlayers as CountdownPlayer[],
       currentPlayerIndex: newCurrentPlayerIndex,
-      gameFinished,
-      winner: winner || null,
+      gameFinished: false,
+      winner: null,
       lastThrowWasBust: false,
     };
   } else if (isHighLowGameState(gameState)) {
@@ -542,18 +567,15 @@ export const undoLastScore = (gameState: GameState): GameState => {
       };
     }
     updatedPlayers[playerIndex] = highLowPlayer;
-    
-    // Check if game is still finished
-    const winner = updatedPlayers.find(p => p.isWinner) as HighLowPlayer | null;
-    const gameFinished = winner !== null && winner !== undefined;
 
     return {
       ...gameState,
       players: updatedPlayers as HighLowPlayer[],
       currentPlayerIndex: newCurrentPlayerIndex,
-      gameFinished,
-      winner: winner || null,
+      gameFinished: false,
+      winner: null,
       lastThrowWasBust: false,
+      highLowChallenge: undefined,
     };
   } else if (isRoundsGameState(gameState)) {
     // For rounds, revert the total score and current round score
@@ -612,6 +634,10 @@ const updateRoundsPlayerScore = (
   playerId: string,
   score: number
 ): RoundsGameState => {
+  if (gameState.gameFinished) {
+    return gameState;
+  }
+
   const playerIndex = gameState.players.findIndex(p => p.id === playerId);
   
   if (playerIndex === -1) {
@@ -620,8 +646,8 @@ const updateRoundsPlayerScore = (
 
   const currentPlayer = gameState.players[playerIndex];
   
-  if (!isValidRoundsScore(score)) {
-    throw new Error('Invalid score: must be between 0 and 180');
+  if (!isValidDartTurnScore(score)) {
+    throw new Error('Invalid score: must be an integer between 0 and 180');
   }
 
   const updatedPlayers = [...gameState.players];
@@ -656,7 +682,7 @@ const updateRoundsPlayerScore = (
 
   let newCurrentRound = gameState.currentRound;
   let newCurrentPlayerIndex = gameState.currentPlayerIndex;
-  let gameFinished = gameState.gameFinished;
+  let gameFinished: boolean = false;
   let winner = gameState.winner;
 
   if (allPlayersCompletedRound) {

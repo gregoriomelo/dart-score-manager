@@ -18,6 +18,8 @@ const HighLowChallenge: React.FC<HighLowChallengeProps> = ({
 }) => {
   const { t } = useTranslation();
   const target = lastScore ?? 40;
+  const canGoHigher = target < 180;
+  const canGoLower = target > 0;
 
   useEffect(() => {
     if (currentChallenge) return;
@@ -42,10 +44,10 @@ const HighLowChallenge: React.FC<HighLowChallengeProps> = ({
         return;
       }
 
-      if (e.key === 'ArrowUp' || e.key === 'h' || e.key === 'H') {
+      if ((e.key === 'ArrowUp' || e.key === 'h' || e.key === 'H') && canGoHigher) {
         e.preventDefault();
         onSetChallenge('higher', target);
-      } else if (e.key === 'ArrowDown' || e.key === 'l' || e.key === 'L') {
+      } else if ((e.key === 'ArrowDown' || e.key === 'l' || e.key === 'L') && canGoLower) {
         e.preventDefault();
         onSetChallenge('lower', target);
       }
@@ -53,7 +55,7 @@ const HighLowChallenge: React.FC<HighLowChallengeProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentChallenge, onSetChallenge, target]);
+  }, [currentChallenge, onSetChallenge, target, canGoHigher, canGoLower]);
 
   if (currentChallenge) {
     const isHigher = currentChallenge.direction === 'higher';
@@ -97,18 +99,20 @@ const HighLowChallenge: React.FC<HighLowChallengeProps> = ({
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
+          disabled={!canGoHigher}
           onClick={() => onSetChallenge('higher', target)}
           data-testid="challenge-higher-btn"
-          className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-3 text-sm font-extrabold text-emerald-700 transition hover:bg-emerald-500 hover:text-slate-950 active:scale-95 sm:text-base dark:text-emerald-300 dark:hover:text-slate-950"
+          className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-3 text-sm font-extrabold text-emerald-700 transition hover:bg-emerald-500 hover:text-slate-950 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-emerald-500/15 disabled:hover:text-emerald-700 sm:text-base dark:text-emerald-300 dark:hover:text-slate-950 dark:disabled:hover:text-emerald-300"
         >
           <ArrowUp className="h-5 w-5 shrink-0" />
           <span className="tabular-nums">{t('game.challenge.higherThan', { score: target })}</span>
         </button>
         <button
           type="button"
+          disabled={!canGoLower}
           onClick={() => onSetChallenge('lower', target)}
           data-testid="challenge-lower-btn"
-          className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-sky-500/40 bg-sky-500/15 px-3 text-sm font-extrabold text-sky-700 transition hover:bg-sky-500 hover:text-slate-950 active:scale-95 sm:text-base dark:text-sky-300 dark:hover:text-slate-950"
+          className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-sky-500/40 bg-sky-500/15 px-3 text-sm font-extrabold text-sky-700 transition hover:bg-sky-500 hover:text-slate-950 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-sky-500/15 disabled:hover:text-sky-700 sm:text-base dark:text-sky-300 dark:hover:text-slate-950 dark:disabled:hover:text-sky-300"
         >
           <ArrowDown className="h-5 w-5 shrink-0" />
           <span className="tabular-nums">{t('game.challenge.lowerThan', { score: target })}</span>

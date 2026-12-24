@@ -10,12 +10,13 @@ export type EntryMode = 'keypad' | 'darts';
 interface ScoreEntryPanelProps {
   currentPlayer: Player;
   showBustButton: boolean;
+  resetTrigger?: string | number;
   onSubmitScore: (score: number) => void;
   onSubmitBust?: () => void;
 }
 
 const ScoreEntryPanel: React.FC<ScoreEntryPanelProps> = React.memo(
-  ({ currentPlayer, showBustButton, onSubmitScore, onSubmitBust }) => {
+  ({ currentPlayer, showBustButton, resetTrigger, onSubmitScore, onSubmitBust }) => {
     const { t } = useTranslation();
     const [entryMode, setEntryMode] = useState<EntryMode>('keypad');
 
@@ -78,11 +79,16 @@ const ScoreEntryPanel: React.FC<ScoreEntryPanelProps> = React.memo(
             isActive={entryMode === 'keypad'}
             canBust={canBust}
             showBustButton={showBustButton}
+            resetTrigger={resetTrigger}
             onSubmitScore={onSubmitScore}
             onSubmitBust={onSubmitBust}
           />
         ) : (
-          <DartMultiplierPad isActive={entryMode === 'darts'} onSubmitScore={onSubmitScore} />
+          <DartMultiplierPad
+            isActive={entryMode === 'darts'}
+            resetTrigger={resetTrigger}
+            onSubmitScore={onSubmitScore}
+          />
         )}
       </section>
     );

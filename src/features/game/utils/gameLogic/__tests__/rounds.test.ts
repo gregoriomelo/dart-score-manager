@@ -1,5 +1,5 @@
 import { createGameState, undoLastScore, updatePlayerScore } from '../core';
-import { isRoundsGameState } from '../../../../../shared/types/game';
+import { RoundsGameState, isRoundsGameState } from '../../../../../shared/types/game';
 
 describe('gameLogic/rounds', () => {
   it('reverts currentRound when undoing the first throw of a new round', () => {
@@ -11,7 +11,6 @@ describe('gameLogic/rounds', () => {
     state = updatePlayerScore(state, bobId, 40);
     expect(isRoundsGameState(state) && state.currentRound).toBe(2);
 
-    // Undo Bob's throw (which completed round 1)
     state = undoLastScore(state);
     expect(isRoundsGameState(state)).toBe(true);
     if (isRoundsGameState(state)) {
@@ -47,7 +46,7 @@ describe('gameLogic/rounds', () => {
   });
 
   it('marks winner immutably without mutating previous game state', () => {
-    let state = createGameState(['Alice', 'Bob'], 501, 'rounds', 5, 1);
+    const state = createGameState(['Alice', 'Bob'], 501, 'rounds', 5, 1);
     const beforeFinal = updatePlayerScore(state, state.players[0].id, 100);
     const finalState = updatePlayerScore(beforeFinal, beforeFinal.players[1].id, 40);
 
@@ -55,5 +54,45 @@ describe('gameLogic/rounds', () => {
     expect(finalState.winner?.name).toBe('Alice');
     expect(beforeFinal.players[0].isWinner).toBe(false);
     expect(finalState.players[0].isWinner).toBe(true);
+  });
+
+  it('clears isWinner on all players when undoing a completed rounds game so a new winner can win cleanly', () => {
+    let state = createGameState(['Alice', 'Bob'], 501, 'rounds', 5, 1) as RoundsGameState;
+    state = updatePlayerScore(state, state.players[0].id, 100) as RoundsGameState;
+    state = updatePlayerScore(state, state.players[1].id, 40) as RoundsGameState;
+    expect(state.gameFinished).toBe(true);
+    expect(state.players[0].isWinner).toBe(true);
+
+    state = undoLastScore(state) as RoundsGameState;
+    expect(state.gameFinished).toBe(false);
+    expect(state.winner).toBeNull();
+    expect(state.players[0].isWinner).toBe(false);
+    expect(state.players[1].isWinner).toBe(false);
+
+    // Bob now overtakes Alice and wins
+    state = updatePlayerScore(state, state.players[1].id, 140) as RoundsGameState;
+    expect(state.gameFinished).toBe(true);
+    expect(state.winner?.name).toBe('Bob');
+    expect(state.players[0].isWinner).toBe(false);
+    expect(state.players[1].isWinner).toBe(true);
+  });
+
+  it('ignores score submissions after rounds game is finished', () => {
+    let state = createGameState(['Alice', 'Bob'], 501, 'rounds', 5, 1) as RoundsGameState;
+    state = updatePlayerScore(state, state.players[0].id, 100) as RoundsGameState;
+    state = updatePlayerScore(state, state.players[1].id, 40) as RoundsGameState;
+
+    const after = updatePlayerScore(state, state.players[0].id, 60);
+    expect(after).toBe(state);
+  });
+
+  it('rejects negative, >180, NaN, and non-integer rounds scores', () => {
+    const state = createGameState(['Alice', 'Bob'], 501, 'rounds', 5, 3);
+    const id = state.players[0].id;
+
+    expect(() => updatePlayerScore(state, id, -1)).toThrow('Invalid score');
+    expect(() => updatePlayerScore(state, id, 181)).toThrow('Invalid score');
+    expect(() => updatePlayerScore(state, id, Number.NaN)).toThrow('Invalid score');
+    expect(() => updatePlayerScore(state, id, 60.5)).toThrow('Invalid score');
   });
 });
