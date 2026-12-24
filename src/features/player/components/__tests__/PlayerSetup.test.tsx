@@ -10,6 +10,7 @@ describe('PlayerSetup', () => {
 
   beforeEach(() => {
     mockOnStartGame.mockClear();
+    localStorage.clear();
   });
 
   it('renders mode cards, countdown presets, two player inputs, and disabled start button', () => {
@@ -74,5 +75,37 @@ describe('PlayerSetup', () => {
     }
     expect(screen.getByPlaceholderText('Player 8 name')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add Player/i })).not.toBeInTheDocument();
+  });
+
+  it('renders recent player chips, fills empty slots / appends players, disables added chips, and allows dismissal', () => {
+    localStorage.setItem('dart-recent-players', JSON.stringify(['Greg', 'Alex', 'Sam']));
+    render(<PlayerSetup onStartGame={mockOnStartGame} />);
+
+    expect(screen.getByTestId('recent-players')).toBeInTheDocument();
+
+    // Tap Greg -> fills Player 1 and disables chip
+    fireEvent.click(screen.getByTestId('recent-player-Greg'));
+    expect(screen.getByPlaceholderText('Player 1 name')).toHaveValue('Greg');
+    expect(screen.getByTestId('recent-player-Greg')).toBeDisabled();
+
+    // Tap Alex -> fills Player 2
+    fireEvent.click(screen.getByTestId('recent-player-Alex'));
+    expect(screen.getByPlaceholderText('Player 2 name')).toHaveValue('Alex');
+
+    // Tap Sam -> appends Player 3 slot
+    fireEvent.click(screen.getByTestId('recent-player-Sam'));
+    expect(screen.getByPlaceholderText('Player 3 name')).toHaveValue('Sam');
+
+    // Dismiss Sam from recent players list
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Sam from recent players' }));
+    expect(screen.queryByTestId('recent-player-Sam')).not.toBeInTheDocument();
+
+    // Starting saves active players to recent players
+    fireEvent.click(screen.getByRole('button', { name: /Start Game/i }));
+    expect(JSON.parse(localStorage.getItem('dart-recent-players') || '[]')).toEqual([
+      'Greg',
+      'Alex',
+      'Sam',
+    ]);
   });
 });

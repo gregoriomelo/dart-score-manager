@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Play, Plus, Target, TrendingUp, Trophy, X } from 'lucide-react';
 import { GameMode } from '../../../shared/types/game';
 import { GAME_CONSTANTS } from '../../../shared/utils/constants';
+import {
+  loadRecentPlayers,
+  removeRecentPlayer,
+  saveRecentPlayers,
+} from '../../../shared/utils/recentPlayers';
 import { validatePlayerName } from '../../../shared/utils/validation';
 
 interface PlayerSetupProps {
@@ -24,6 +29,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = React.memo(({ onStartGame }) => 
   const baseId = useId();
 
   const [playerNames, setPlayerNames] = useState<string[]>(['', '']);
+  const [recentPlayers, setRecentPlayers] = useState<string[]>(loadRecentPlayers);
   const [gameMode, setGameMode] = useState<GameMode>('countdown');
   const [startingScore, setStartingScore] = useState<number>(GAME_CONSTANTS.DEFAULT_STARTING_SCORE);
   const [startingLives, setStartingLives] = useState<number>(GAME_CONSTANTS.DEFAULT_STARTING_LIVES);
@@ -77,6 +83,35 @@ const PlayerSetup: React.FC<PlayerSetupProps> = React.memo(({ onStartGame }) => 
 
   const canStart = validNames.length >= GAME_CONSTANTS.MIN_PLAYERS;
 
+  const activeNamesSet = useMemo(
+    () => new Set(playerNames.map((n) => n.trim().toLowerCase()).filter(Boolean)),
+    [playerNames]
+  );
+
+  const handleSelectRecent = useCallback((name: string) => {
+    setPlayerNames((prev) => {
+      const normalized = name.toLowerCase();
+      if (prev.some((p) => p.trim().toLowerCase() === normalized)) {
+        return prev;
+      }
+      const emptyIndex = prev.findIndex((p) => p.trim() === '');
+      if (emptyIndex !== -1) {
+        const next = [...prev];
+        next[emptyIndex] = name;
+        return next;
+      }
+      if (prev.length < GAME_CONSTANTS.MAX_PLAYERS) {
+        return [...prev, name];
+      }
+      return prev;
+    });
+    setValidationError('');
+  }, []);
+
+  const handleRemoveRecent = useCallback((name: string) => {
+    setRecentPlayers(removeRecentPlayer(name));
+  }, []);
+
   const handleStart = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
@@ -95,6 +130,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = React.memo(({ onStartGame }) => 
       const safeLives = Math.max(1, Math.min(10, Number.isFinite(startingLives) ? startingLives : 5));
       const safeRounds = Math.max(1, Math.min(50, Number.isFinite(totalRounds) ? totalRounds : 10));
 
+      setRecentPlayers(saveRecentPlayers(validNames));
       onStartGame(validNames, gameMode, safeScore, safeLives, safeRounds);
     },
     [validNames, gameMode, startingScore, startingLives, totalRounds, onStartGame, t]
@@ -272,6 +308,52 @@ const PlayerSetup: React.FC<PlayerSetupProps> = React.memo(({ onStartGame }) => 
           <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('game.setup.playersSection')}
           </span>
+
+          {recentPlayers.length > 0 && (
+            <div className="space-y-1.5" data-testid="recent-players">
+              <span className="block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                {t('game.setup.recentPlayers')}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {recentPlayers.map((recentName) => {
+                  const isAdded = activeNamesSet.has(recentName.toLowerCase());
+                  const canAddMore =
+                    playerNames.some((p) => p.trim() === '') ||
+                    playerNames.length < GAME_CONSTANTS.MAX_PLAYERS;
+                  return (
+                    <div
+                      key={recentName}
+                      className={`inline-flex items-center overflow-hidden rounded-full border text-xs font-semibold transition ${
+                        isAdded
+                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          : 'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        disabled={isAdded || !canAddMore}
+                        aria-pressed={isAdded}
+                        onClick={() => handleSelectRecent(recentName)}
+                        data-testid={`recent-player-${recentName}`}
+                        className="h-8 pl-3 pr-1.5 transition hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {recentName}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t('game.setup.removeRecentPlayer', { name: recentName })}
+                        onClick={() => handleRemoveRecent(recentName)}
+                        className="inline-flex h-8 w-7 items-center justify-center text-slate-400 transition hover:bg-rose-500/15 hover:text-rose-500"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2.5">
             {playerNames.map((name, index) => (
               <div key={index} className="flex items-center gap-2">

@@ -59,4 +59,21 @@ test.describe('Game Setup & TopBar', () => {
     await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByPlaceholder('Player 1 name')).toBeVisible();
   });
+
+  test('remembers recent players as 1-tap chips on Setup', async ({ page }) => {
+    const helper = createTestHelper(page);
+    await helper.navigateToApp();
+    await helper.setupGame({ players: ['Greg', 'Alex'], gameMode: 'countdown', startingScore: 501 });
+
+    // Return to Setup
+    const visibleSetupBtn = page.getByRole('button', { name: 'New Setup' }).locator('visible=true');
+    await visibleSetupBtn.click();
+    await page.getByTestId('confirm-dialog-confirm').click();
+
+    await expect(page.getByTestId('recent-players')).toBeVisible();
+    await page.getByTestId('recent-player-Greg').click();
+    await page.getByTestId('recent-player-Alex').click();
+    await expect(page.getByPlaceholder('Player 1 name')).toHaveValue('Greg');
+    await expect(page.getByPlaceholder('Player 2 name')).toHaveValue('Alex');
+  });
 });

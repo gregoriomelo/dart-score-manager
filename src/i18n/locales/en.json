@@ -32,6 +32,8 @@
       "totalRounds": "Total Rounds",
       "customValue": "Custom",
       "playersSection": "Players (2–8)",
+      "recentPlayers": "Recent Players",
+      "removeRecentPlayer": "Remove {name} from recent players",
       "addPlayer": "Add Player",
       "removePlayer": "Remove player {index}",
       "startGame": "Start Game"

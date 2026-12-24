@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { WifiOff } from 'lucide-react';
 import { GameProvider, useGame } from './features/game/context/GameContext';
 import { useTheme } from './hooks/useTheme';
+import { useWakeLock } from './hooks/useWakeLock';
 import { soundManager } from './utils/audio/soundManager';
 import { TopBar } from './components/TopBar';
 import { ConfirmDialog } from './components/ConfirmDialog';
@@ -34,6 +35,7 @@ const AppContent: React.FC = () => {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
   const isPlaying = gameState.players.length > 0;
+  useWakeLock(isPlaying && !gameState.gameFinished);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);

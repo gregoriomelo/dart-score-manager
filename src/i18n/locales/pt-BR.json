@@ -32,6 +32,8 @@
       "totalRounds": "Total de Rodadas",
       "customValue": "Outro",
       "playersSection": "Jogadores (2–8)",
+      "recentPlayers": "Jogadores Recentes",
+      "removeRecentPlayer": "Remover {name} dos recentes",
       "addPlayer": "Adicionar Jogador",
       "removePlayer": "Remover jogador {index}",
       "startGame": "Iniciar Jogo"
